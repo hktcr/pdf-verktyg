@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Verktyg — gAIa</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f0f13;
+            --bg-secondary: #1a1a24;
+            --bg-card: #22223a;
+            --bg-hover: #2a2a48;
+            --accent: #6c63ff;
+            --accent-glow: rgba(108, 99, 255, 0.3);
+            --accent-light: #a29bfe;
+            --danger: #ff6b6b;
+            --danger-glow: rgba(255, 107, 107, 0.2);
+            --success: #51cf66;
+            --success-glow: rgba(81, 207, 102, 0.2);
+            --text-primary: #e8e8f0;
+            --text-secondary: #9090a8;
+            --text-dim: #606080;
+            --border: #2a2a40;
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, #1a1a30 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .logo h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo span {
+            font-size: 12px;
+            color: var(--text-dim);
+            font-weight: 400;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: white;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #e55555);
+            color: white;
+            box-shadow: 0 4px 15px var(--danger-glow);
+        }
+        .btn-danger:hover {
+            transform: translateY(-1px);
+        }
+        .btn-danger:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+        .btn-ghost:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* Drop zone */
+        .drop-zone {
+            margin: 24px 32px;
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 48px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: var(--bg-secondary);
+        }
+
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: var(--accent);
+            background: rgba(108, 99, 255, 0.05);
+            box-shadow: 0 0 30px var(--accent-glow);
+        }
+
+        .drop-zone-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .drop-zone h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .drop-zone p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            margin: 0 32px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .page-count {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .page-count strong {
+            color: var(--accent-light);
+        }
+
+        /* Document sections */
+        .documents-container {
+            margin: 0 32px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .document-section {
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .document-header {
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            cursor: grab;
+        }
+
+        .document-header:active {
+            cursor: grabbing;
+        }
+
+        .document-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .document-info .drag-handle {
+            color: var(--text-dim);
+            font-size: 16px;
+            cursor: grab;
+        }
+
+        .document-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .document-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .document-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Page grid */
+        .pages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 16px;
+            padding: 20px;
+        }
+
+        .page-thumb {
+            position: relative;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+            background: var(--bg-card);
+        }
+
+        .page-thumb.selected {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .page-thumb.excluded {
+            opacity: 0.3;
+            border-color: var(--danger);
+        }
+
+        .page-thumb:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .page-thumb canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+        }
+
+        .page-label {
+            padding: 6px 8px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .page-label .page-number {
+            color: var(--text-primary);
+        }
+
+        .page-check {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-size: 11px;
+        }
+
+        .page-thumb.selected .page-check {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .page-thumb.excluded .page-check {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: white;
+        }
+
+        /* Status bar */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            padding: 12px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .status-info {
+            display: flex;
+            gap: 24px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .status-info strong {
+            color: var(--accent-light);
+        }
+
+        /* Loading overlay */
+        .loading {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 15, 19, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .loading.hidden { display: none; }
+
+        .spinner {
+            width: 40px; height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 80px 32px;
+            color: var(--text-dim);
+        }
+
+        .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
+        .empty-state h2 { font-size: 18px; margin-bottom: 8px; color: var(--text-secondary); }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 12px 24px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            color: var(--text-primary);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            transition: transform 0.3s ease;
+            z-index: 200;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header { padding: 12px 16px; }
+            .drop-zone { margin: 16px; padding: 32px 16px; }
+            .toolbar { margin: 0 16px 12px; }
+            .documents-container { margin: 0 16px 100px; }
+            .pages-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; padding: 12px; }
+            .status-bar { padding: 10px 16px; }
+        }
+
+        /* Drag and drop reorder */
+        .document-section.dragging {
+            opacity: 0.5;
+            border: 2px dashed var(--accent);
+        }
+
+        .document-section.drag-target {
+            border-top: 3px solid var(--accent);
+        }
+
+        body { padding-bottom: 70px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <div class="logo-icon">📄</div>
+        <div>
+            <h1>PDF Verktyg</h1>
+            <span>gAIa Tools</span>
+        </div>
+    </div>
+    <div class="header-actions">
+        <button class="btn btn-ghost" onclick="addFiles()" title="Lägg till fler PDF:er">
+            ➕ Lägg till
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="clearAll()" id="btnClear" disabled>
+            🗑️ Rensa
+        </button>
+    </div>
+</header>
+
+<div class="drop-zone" id="dropZone" onclick="addFiles()">
+    <div class="drop-zone-icon">📥</div>
+    <h2>Dra och släpp PDF-filer här</h2>
+    <p>eller klicka för att välja filer</p>
+</div>
+
+<div class="toolbar" id="toolbar" style="display: none;">
+    <div class="toolbar-left">
+        <button class="btn btn-ghost btn-sm" onclick="selectAll()">✅ Markera alla</button>
+        <button class="btn btn-ghost btn-sm" onclick="deselectAll()">⬜ Avmarkera alla</button>
+        <button class="btn btn-ghost btn-sm" onclick="invertSelection()">🔄 Invertera</button>
+    </div>
+    <div class="toolbar-right">
+        <span class="page-count" id="pageCount"></span>
+        <button class="btn btn-primary" onclick="exportPdf()" id="btnExport" disabled>
+            💾 Exportera PDF
+        </button>
+    </div>
+</div>
+
+<div class="documents-container" id="documentsContainer"></div>
+
+<div class="status-bar" id="statusBar" style="display: none;">
+    <div class="status-info">
+        <span>📄 Dokument: <strong id="statDocs">0</strong></span>
+        <span>📑 Totalt: <strong id="statTotal">0</strong> sidor</span>
+        <span>✅ Valda: <strong id="statSelected">0</strong> sidor</span>
+    </div>
+    <div>
+        <button class="btn btn-primary btn-sm" onclick="exportPdf()" id="btnExport2">
+            💾 Exportera
+        </button>
+    </div>
+</div>
+
+<div class="loading hidden" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">Laddar PDF...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<input type="file" id="fileInput" accept=".pdf" multiple style="display:none">
+
+<script>
+    // Configure PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // State
+    const state = {
+        documents: [], // { id, name, file, arrayBuffer, pages: [{ pageNum, selected, canvas }] }
+        nextId: 0
+    };
+
+    // DOM refs
+    const dropZone = document.getElementById('dropZone');
+    const toolbar = document.getElementById('toolbar');
+    const container = document.getElementById('documentsContainer');
+    const statusBar = document.getElementById('statusBar');
+    const fileInput = document.getElementById('fileInput');
+    const loading = document.getElementById('loading');
+    const loadingText = document.getElementById('loadingText');
+
+    // Drag & drop on drop zone
+    dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        handleFiles(e.dataTransfer.files);
+    });
+
+    // Also support drop on body
+    document.body.addEventListener('dragover', e => e.preventDefault());
+    document.body.addEventListener('drop', e => {
+        e.preventDefault();
+        if (e.target.closest('.drop-zone')) return;
+        handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', e => {
+        handleFiles(e.target.files);
+        fileInput.value = '';
+    });
+
+    function addFiles() {
+        fileInput.click();
+    }
+
+    async function handleFiles(files) {
+        const pdfFiles = Array.from(files).filter(f => f.type === 'application/pdf' || f.name.endsWith('.pdf'));
+        if (pdfFiles.length === 0) {
+            showToast('⚠️ Inga PDF-filer hittades');
+            return;
+        }
+
+        showLoading('Laddar PDF-filer...');
+
+        for (const file of pdfFiles) {
+            try {
+                loadingText.textContent = `Laddar ${file.name}...`;
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+
+                const doc = {
+                    id: state.nextId++,
+                    name: file.name,
+                    file: file,
+                    arrayBuffer: arrayBuffer,
+                    numPages: pdf.numPages,
+                    pages: []
+                };
+
+                // Render thumbnails
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    loadingText.textContent = `${file.name} — sida ${i}/${pdf.numPages}`;
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 0.4 });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const ctx = canvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    doc.pages.push({
+                        pageNum: i,
+                        selected: true,
+                        canvas: canvas
+                    });
+                }
+
+                state.documents.push(doc);
+            } catch (err) {
+                console.error('Error loading PDF:', err);
+                showToast(`❌ Kunde inte ladda ${file.name}`);
+            }
+        }
+
+        hideLoading();
+        render();
+        showToast(`✅ ${pdfFiles.length} PDF-fil(er) laddade`);
+    }
+
+    function render() {
+        const hasDocs = state.documents.length > 0;
+
+        dropZone.style.display = hasDocs ? 'none' : 'block';
+        toolbar.style.display = hasDocs ? 'flex' : 'none';
+        statusBar.style.display = hasDocs ? 'flex' : 'none';
+        document.getElementById('btnClear').disabled = !hasDocs;
+
+        container.innerHTML = '';
+
+        state.documents.forEach((doc, docIndex) => {
+            const section = document.createElement('div');
+            section.className = 'document-section';
+            section.dataset.docId = doc.id;
+            section.draggable = true;
+
+            // Document drag reorder
+            section.addEventListener('dragstart', e => {
+                if (!e.target.closest('.document-header')) {
+                    e.preventDefault();
+                    return;
+                }
+                e.dataTransfer.setData('text/plain', doc.id);
+                section.classList.add('dragging');
+            });
+            section.addEventListener('dragend', () => {
+                section.classList.remove('dragging');
+                document.querySelectorAll('.drag-target').forEach(el => el.classList.remove('drag-target'));
+            });
+            section.addEventListener('dragover', e => {
+                e.preventDefault();
+                const dragging = document.querySelector('.dragging');
+                if (dragging && dragging !== section) {
+                    section.classList.add('drag-target');
+                }
+            });
+            section.addEventListener('dragleave', () => section.classList.remove('drag-target'));
+            section.addEventListener('drop', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                section.classList.remove('drag-target');
+                const draggedId = parseInt(e.dataTransfer.getData('text/plain'));
+                reorderDocument(draggedId, doc.id);
+            });
+
+            const selectedCount = doc.pages.filter(p => p.selected).length;
+
+            section.innerHTML = `
+                <div class="document-header">
+                    <div class="document-info">
+                        <span class="drag-handle">⠿</span>
+                        <span class="document-name">${doc.name}</span>
+                        <span class="document-meta">${selectedCount}/${doc.numPages} sidor valda</span>
+                    </div>
+                    <div class="document-actions">
+                        <button class="btn btn-ghost btn-sm" onclick="selectAllInDoc(${doc.id})">✅ Alla</button>
+                        <button class="btn btn-ghost btn-sm" onclick="deselectAllInDoc(${doc.id})">⬜ Inga</button>
+                        <button class="btn btn-danger btn-sm" onclick="removeDocument(${doc.id})">✕</button>
+                    </div>
+                </div>
+            `;
+
+            const grid = document.createElement('div');
+            grid.className = 'pages-grid';
+
+            doc.pages.forEach((page) => {
+                const thumb = document.createElement('div');
+                thumb.className = `page-thumb ${page.selected ? 'selected' : 'excluded'}`;
+                thumb.onclick = () => togglePage(doc.id, page.pageNum);
+
+                const canvasClone = page.canvas.cloneNode(true);
+                const ctx = canvasClone.getContext('2d');
+                ctx.drawImage(page.canvas, 0, 0);
+
+                thumb.appendChild(canvasClone);
+
+                const label = document.createElement('div');
+                label.className = 'page-label';
+                label.innerHTML = `
+                    <span class="page-number">Sida ${page.pageNum}</span>
+                    <span class="page-check">${page.selected ? '✓' : '✕'}</span>
+                `;
+                thumb.appendChild(label);
+                grid.appendChild(thumb);
+            });
+
+            section.appendChild(grid);
+            container.appendChild(section);
+        });
+
+        updateCounts();
+    }
+
+    function togglePage(docId, pageNum) {
+        const doc = state.documents.find(d => d.id === docId);
+        if (!doc) return;
+        const page = doc.pages.find(p => p.pageNum === pageNum);
+        if (!page) return;
+        page.selected = !page.selected;
+        render();
+    }
+
+    function selectAll() {
+        state.documents.forEach(doc => doc.pages.forEach(p => p.selected = true));
+        render();
+    }
+
+    function deselectAll() {
+        state.documents.forEach(doc => doc.pages.forEach(p => p.selected = false));
+        render();
+    }
+
+    function invertSelection() {
+        state.documents.forEach(doc => doc.pages.forEach(p => p.selected = !p.selected));
+        render();
+    }
+
+    function selectAllInDoc(docId) {
+        const doc = state.documents.find(d => d.id === docId);
+        if (doc) doc.pages.forEach(p => p.selected = true);
+        render();
+    }
+
+    function deselectAllInDoc(docId) {
+        const doc = state.documents.find(d => d.id === docId);
+        if (doc) doc.pages.forEach(p => p.selected = false);
+        render();
+    }
+
+    function removeDocument(docId) {
+        state.documents = state.documents.filter(d => d.id !== docId);
+        render();
+        if (state.documents.length === 0) {
+            dropZone.style.display = 'block';
+        }
+    }
+
+    function reorderDocument(fromId, toId) {
+        const fromIdx = state.documents.findIndex(d => d.id === fromId);
+        const toIdx = state.documents.findIndex(d => d.id === toId);
+        if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+        const [moved] = state.documents.splice(fromIdx, 1);
+        state.documents.splice(toIdx, 0, moved);
+        render();
+        showToast('📋 Ordning ändrad');
+    }
+
+    function clearAll() {
+        if (!confirm('Rensa alla dokument?')) return;
+        state.documents = [];
+        state.nextId = 0;
+        render();
+        dropZone.style.display = 'block';
+        toolbar.style.display = 'none';
+        statusBar.style.display = 'none';
+    }
+
+    function updateCounts() {
+        let totalPages = 0;
+        let selectedPages = 0;
+        state.documents.forEach(doc => {
+            totalPages += doc.pages.length;
+            selectedPages += doc.pages.filter(p => p.selected).length;
+        });
+
+        document.getElementById('statDocs').textContent = state.documents.length;
+        document.getElementById('statTotal').textContent = totalPages;
+        document.getElementById('statSelected').textContent = selectedPages;
+        document.getElementById('pageCount').innerHTML = `✅ <strong>${selectedPages}</strong> av ${totalPages} sidor valda`;
+
+        const canExport = selectedPages > 0;
+        document.getElementById('btnExport').disabled = !canExport;
+        document.getElementById('btnExport2').disabled = !canExport;
+    }
+
+    async function exportPdf() {
+        const selectedPages = [];
+        state.documents.forEach(doc => {
+            doc.pages.forEach(page => {
+                if (page.selected) {
+                    selectedPages.push({ doc, pageNum: page.pageNum });
+                }
+            });
+        });
+
+        if (selectedPages.length === 0) {
+            showToast('⚠️ Inga sidor valda');
+            return;
+        }
+
+        showLoading('Skapar PDF...');
+
+        try {
+            const { PDFDocument } = PDFLib;
+            const mergedPdf = await PDFDocument.create();
+
+            // Group by document for efficiency
+            const docMap = new Map();
+            selectedPages.forEach(({ doc, pageNum }) => {
+                if (!docMap.has(doc.id)) docMap.set(doc.id, { doc, pageNums: [] });
+                docMap.get(doc.id).pageNums.push(pageNum);
+            });
+
+            // Process in document order, page order
+            for (const { doc, pageNum } of selectedPages) {
+                loadingText.textContent = `Bearbetar ${doc.name}, sida ${pageNum}...`;
+                const srcPdf = await PDFDocument.load(doc.arrayBuffer.slice(0));
+                const [copiedPage] = await mergedPdf.copyPages(srcPdf, [pageNum - 1]);
+                mergedPdf.addPage(copiedPage);
+            }
+
+            loadingText.textContent = 'Sparar...';
+            const pdfBytes = await mergedPdf.save();
+
+            // Generate filename
+            let fileName = 'sammanslagen.pdf';
+            if (state.documents.length === 1) {
+                fileName = state.documents[0].name.replace('.pdf', '') + '_urval.pdf';
+            } else {
+                const names = state.documents.map(d => d.name.replace('.pdf', '').substring(0, 15));
+                fileName = names.join('_') + '.pdf';
+            }
+
+            // Download
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            hideLoading();
+            showToast(`✅ Exporterad: ${selectedPages.length} sidor → ${fileName}`);
+        } catch (err) {
+            console.error('Export error:', err);
+            hideLoading();
+            showToast('❌ Kunde inte skapa PDF');
+        }
+    }
+
+    function showLoading(text) {
+        loadingText.textContent = text || 'Laddar...';
+        loading.classList.remove('hidden');
+    }
+
+    function hideLoading() {
+        loading.classList.add('hidden');
+    }
+
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+</script>
+</body>
+</html>
